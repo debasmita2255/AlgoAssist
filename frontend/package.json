@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint .",
+    "watch": "vite build --watch",
     "preview": "vite preview"
   },
   "dependencies": {
