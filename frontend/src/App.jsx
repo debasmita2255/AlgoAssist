@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -12,12 +12,33 @@ function App() {
 
   const [analysisType, setAnalysisType] = useState("debug_code");
 
+  // Add this right below your state declarations
+  useEffect(() => {
+    chrome.storage.local.get(
+      ["savedHint", "savedStatus", "savedType"],
+      (result) => {
+        if (result.savedHint) setMentorResponse(result.savedHint);
+        if (result.savedStatus) setStatus(result.savedStatus);
+        if (result.savedType) setAnalysisType(result.savedType);
+      },
+    );
+  }, []);
+
   const handleAnalyze = async () => {
     setStatus("Checking page...");
     setMentorResponse("");
 
+    chrome.storage.local.remove(["savedHint"]);
+
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
+
+      if (!activeTab || !activeTab.url) {
+        setStatus(
+          "Error: Cannot read this page. Please navigate to a supported coding platform.",
+        );
+        return;
+      }
 
       if (
         !activeTab.url.includes("leetcode") &&
@@ -102,8 +123,17 @@ function App() {
                 if (!res.ok) throw new Error("Backend responded with an error");
 
                 const data = await res.json();
+
+                // Update React State
                 setMentorResponse(data.hint);
                 setStatus("Analysis Complete!");
+
+                // NEW: Save it to Chrome's long-term memory
+                chrome.storage.local.set({
+                  savedHint: data.hint,
+                  savedStatus: "Analysis Complete!",
+                  savedType: analysisType,
+                });
               } catch (error) {
                 setStatus("Error connecting to backend.");
               }
@@ -121,7 +151,17 @@ function App() {
       codeData.code.includes("Error"));
 
   return (
-    <div style={{ width: "400px", padding: "15px", fontFamily: "sans-serif" }}>
+    <div
+      style={{
+        width: "100%",
+        minHeight: "100vh",
+        padding: "15px",
+        fontFamily: "sans-serif",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
       <h2 style={{ margin: "0 0 15px 0" }}>AlgoAssist</h2>
 
       <select
@@ -132,6 +172,7 @@ function App() {
           padding: "8px",
           marginBottom: "10px",
           cursor: "pointer",
+          boxSizing: "border-box",
         }}
       >
         <option value="question_hints">
@@ -194,12 +235,14 @@ function App() {
         <div
           style={{
             marginTop: "15px",
-            maxHeight: "300px",
+            flex: "1 1 auto", // grow to fill remaining panel height
             overflowY: "auto",
             backgroundColor: "#e8f4f8",
             padding: "12px",
             border: "1px solid #bce8f1",
             borderRadius: "5px",
+            boxSizing: "border-box",
+            width: "100%",
           }}
         >
           <h4 style={{ margin: "0 0 8px 0", color: "#31708f" }}>

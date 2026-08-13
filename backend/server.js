@@ -47,7 +47,6 @@ app.post("/api/analyze", async (req, res) => {
   }
 
   try {
-    // We use gemini-1.5-flash because it is extremely fast, perfect for a UI popup
     const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
     const result = await model.generateContent(systemPrompt);
     const responseText = result.response.text();

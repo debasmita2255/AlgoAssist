@@ -2,11 +2,28 @@
   "manifest_version": 3,
   "name": "AlgoAssist",
   "version": "1.0",
-  "action": {
-    "default_popup": "index.html"
+  "permissions": ["activeTab", "tabs", "storage", "scripting", "sidePanel"],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "https://leetcode.com/*",
+    "https://*.leetcode.com/*",
+    "https://geeksforgeeks.org/*",
+    "https://*.geeksforgeeks.org/*",
+    "https://codeforces.com/*",
+    "https://codechef.com/*",
+    "https://*.codechef.com/*",
+    "https://codingninjas.com/*",
+    "https://*.codingninjas.com/*"
+  ],
+  "side_panel": {
+    "default_path": "index.html"
   },
-  "permissions": ["activeTab", "storage", "scripting"],
-  "host_permissions": ["http://localhost:3000/*"],
+  "action": {
+    "default_title": "Click to open AlgoAssist Sidebar"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [
