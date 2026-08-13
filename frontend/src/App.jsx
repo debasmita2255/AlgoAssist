@@ -1,98 +1,218 @@
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 
 function App() {
   const [status, setStatus] = useState("Ready");
   const [codeData, setCodeData] = useState(null);
+  const [manualCode, setManualCode] = useState("");
+  const [mentorResponse, setMentorResponse] = useState("");
+
+  const [analysisType, setAnalysisType] = useState("debug_code");
 
   const handleAnalyze = async () => {
     setStatus("Checking page...");
+    setMentorResponse("");
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
 
-      // Safeguard: Check if we are on a valid URL before sending message
       if (
         !activeTab.url.includes("leetcode") &&
-        !activeTab.url.includes("geeksforgeeks")
+        !activeTab.url.includes("geeksforgeeks") &&
+        !activeTab.url.includes("codeforces") &&
+        !activeTab.url.includes("codechef") &&
+        !activeTab.url.includes("codingninjas")
       ) {
-        setStatus(
-          "Error: Please navigate to a supported coding platform first.",
-        );
+        setStatus("Error: Please navigate to a supported platform.");
         return;
       }
 
       chrome.tabs.sendMessage(
         activeTab.id,
         { action: "extract_code" },
-        async (response) => {
-          // Safeguard: Check if content script replied
-          if (chrome.runtime.lastError) {
-            setStatus(
-              "Error: Please refresh the page so the extension can inject.",
-            );
-            console.error(chrome.runtime.lastError.message);
+        (response) => {
+          if (chrome.runtime.lastError || !response) {
+            setStatus("Error: Please refresh the page.");
             return;
           }
 
-          if (!response) {
-            setStatus("Error: Did not receive data from the page.");
-            return;
-          }
+          setStatus("Extracting editor code...");
 
-          setCodeData(response);
-          setStatus("Sending to backend...");
+          chrome.scripting.executeScript(
+            {
+              target: { tabId: activeTab.id },
+              world: "MAIN",
+              func: () => {
+                let code = "Code not found.";
+                try {
+                  const cmElement = document.querySelector(".CodeMirror");
+                  if (cmElement && cmElement.CodeMirror)
+                    code = cmElement.CodeMirror.getValue();
+                  else {
+                    const monacoLines = document.querySelectorAll(".view-line");
+                    if (monacoLines.length > 0) {
+                      code = Array.from(monacoLines)
+                        .map((line) => line.textContent.replace(/\u00a0/g, " "))
+                        .join("\n");
+                    }
+                  }
+                } catch (e) {
+                  code = "Error: " + e.message;
+                }
+                return code;
+              },
+            },
+            async (injectionResults) => {
+              const extractedCode =
+                injectionResults[0]?.result || "Code not found.";
+              setCodeData({ ...response, code: extractedCode });
 
-          try {
-            const res = await fetch("http://localhost:3000/api/analyze", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                code: response.code,
-                problemDescription: response.problem,
-              }),
-            });
+              const codeFailedToExtract =
+                extractedCode.includes("Code not found") ||
+                extractedCode.includes("Error");
+              const finalCodeToAnalyze = codeFailedToExtract
+                ? manualCode
+                : extractedCode;
 
-            if (!res.ok) throw new Error("Backend responded with an error");
+              if (
+                analysisType !== "question_hints" &&
+                codeFailedToExtract &&
+                !manualCode.trim()
+              ) {
+                setStatus("Ready for manual code input.");
+                return;
+              }
 
-            const data = await res.json();
-            setStatus(`Mentor Hint: ${data.hint}`);
-          } catch (error) {
-            console.error(error);
-            setStatus(
-              "Error: Failed to connect to localhost:3000. Is your Node server running?",
-            );
-          }
+              setStatus("Thinking...");
+
+              try {
+                const res = await fetch("http://localhost:3000/api/analyze", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    code: finalCodeToAnalyze,
+                    problemDescription: response.problem,
+                    analysisType: analysisType,
+                  }),
+                });
+
+                if (!res.ok) throw new Error("Backend responded with an error");
+
+                const data = await res.json();
+                setMentorResponse(data.hint);
+                setStatus("Analysis Complete!");
+              } catch (error) {
+                setStatus("Error connecting to backend.");
+              }
+            },
+          );
         },
       );
     });
   };
 
+  const needsManualInput =
+    codeData &&
+    analysisType !== "question_hints" &&
+    (codeData.code.includes("Code not found") ||
+      codeData.code.includes("Error"));
+
   return (
-    <div style={{ width: "350px", padding: "20px", fontFamily: "sans-serif" }}>
-      <h2>AlgoAssist</h2>
+    <div style={{ width: "400px", padding: "15px", fontFamily: "sans-serif" }}>
+      <h2 style={{ margin: "0 0 15px 0" }}>AlgoAssist</h2>
+
+      <select
+        value={analysisType}
+        onChange={(e) => setAnalysisType(e.target.value)}
+        style={{
+          width: "100%",
+          padding: "8px",
+          marginBottom: "10px",
+          cursor: "pointer",
+        }}
+      >
+        <option value="question_hints">
+          Hint: How to approach this problem?
+        </option>
+        <option value="debug_code">Debug: Where is my code going wrong?</option>
+        <option value="optimize">Optimize: How can I improve this?</option>
+        <option value="complexity">Complexity: Time & Space Big-O</option>
+      </select>
+
       <button
         onClick={handleAnalyze}
-        style={{ padding: "8px", cursor: "pointer", width: "100%" }}
+        style={{
+          padding: "8px",
+          cursor: "pointer",
+          width: "100%",
+          fontWeight: "bold",
+          backgroundColor: "#007BFF",
+          color: "white",
+          border: "none",
+          borderRadius: "4px",
+        }}
       >
-        Analyze My Code
+        Ask Mentor
       </button>
 
       <div
         style={{
-          marginTop: "15px",
-          padding: "10px",
+          marginTop: "10px",
+          padding: "8px",
           backgroundColor: "#f0f0f0",
-          borderRadius: "5px",
+          borderRadius: "4px",
+          fontSize: "13px",
         }}
       >
         <strong>Status:</strong> {status}
       </div>
 
-      {codeData && (
-        <div style={{ marginTop: "15px", fontSize: "12px" }}>
-          <p>
-            <strong>Detected Platform:</strong> {codeData.platform}
-          </p>
+      {needsManualInput && (
+        <div style={{ marginTop: "10px" }}>
+          <strong style={{ color: "#d9534f" }}>
+            No IDE detected. Paste code below:
+          </strong>
+          <textarea
+            style={{
+              width: "100%",
+              height: "100px",
+              fontFamily: "monospace",
+              padding: "5px",
+              boxSizing: "border-box",
+              marginTop: "5px",
+            }}
+            value={manualCode}
+            onChange={(e) => setManualCode(e.target.value)}
+          />
+        </div>
+      )}
+
+      {mentorResponse && (
+        <div
+          style={{
+            marginTop: "15px",
+            maxHeight: "300px",
+            overflowY: "auto",
+            backgroundColor: "#e8f4f8",
+            padding: "12px",
+            border: "1px solid #bce8f1",
+            borderRadius: "5px",
+          }}
+        >
+          <h4 style={{ margin: "0 0 8px 0", color: "#31708f" }}>
+            Mentor Response:
+          </h4>
+          <div style={{ fontSize: "14px", lineHeight: "1.5" }}>
+            <ReactMarkdown
+              rehypePlugins={[rehypeKatex]}
+              remarkPlugins={[remarkMath]}
+            >
+              {mentorResponse}
+            </ReactMarkdown>
+          </div>
         </div>
       )}
     </div>

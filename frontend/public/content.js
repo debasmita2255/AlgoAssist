@@ -1,44 +1,42 @@
-// frontend/public/content.js
+const PLATFORM_SELECTORS = {
+  "leetcode.com": {
+    description: [
+      ".elfjS",
+      "[data-track-load='description_content']",
+      ".description__24sA",
+    ],
+  },
+  "geeksforgeeks.org": {
+    description: [".problems_problem_content__Xm_eO", ".problem-statement"],
+  },
+  "codeforces.com": { description: [".problem-statement"] },
+  "codechef.com": { description: ["#problem-statement", ".problem-statement"] },
+  "codingninjas.com": {
+    description: [".problem-statement-container", ".description"],
+  },
+};
 
-// 1. Listen for requests from your React popup
+function getProblemDescription(hostname) {
+  const platformKey = Object.keys(PLATFORM_SELECTORS).find((key) =>
+    hostname.includes(key),
+  );
+  if (!platformKey) return "Platform not recognized.";
+
+  const selectors = PLATFORM_SELECTORS[platformKey].description;
+  for (const selector of selectors) {
+    const element = document.querySelector(selector);
+    if (element) return element.innerText.trim();
+  }
+  return "Could not locate the problem description on this page.";
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "extract_code") {
-    const platform = window.location.hostname;
-    let extractedData = { code: "", problem: "", platform: platform };
+    const hostname = window.location.hostname;
+    const problemText = getProblemDescription(hostname);
 
-    // 2. Route to the correct logic based on the website
-    if (platform.includes("leetcode.com")) {
-      extractedData = extractLeetCode();
-    } else if (platform.includes("geeksforgeeks.org")) {
-      extractedData = extractGFG();
-    } else {
-      extractedData.code = "Platform not fully supported yet.";
-    }
-
-    // 3. Send the data back to the popup
-    sendResponse(extractedData);
+    // Respond immediately with just the problem text
+    sendResponse({ problem: problemText, platform: hostname });
   }
-
-  // Return true to indicate we will send a response asynchronously
-  return true;
+  return false;
 });
-
-// --- Platform Specific Extraction Logic ---
-
-function extractLeetCode() {
-  // We will fill this in next! LeetCode requires a special trick
-  // because it uses the Monaco code editor.
-  return {
-    problem: document.title,
-    code: "// LeetCode extraction pending...",
-    platform: "LeetCode",
-  };
-}
-
-function extractGFG() {
-  return {
-    problem: document.title,
-    code: "// GFG extraction pending...",
-    platform: "GeeksForGeeks",
-  };
-}
