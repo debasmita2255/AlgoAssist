@@ -12,8 +12,8 @@
     "https://codeforces.com/*",
     "https://codechef.com/*",
     "https://*.codechef.com/*",
-    "https://codingninjas.com/*",
-    "https://*.codingninjas.com/*"
+    "https://www.naukri.com/code360/*",
+    "https://naukri.com/code360/*"
   ],
   "side_panel": {
     "default_path": "index.html"
@@ -34,8 +34,8 @@
         "https://codeforces.com/*",
         "https://codechef.com/*",
         "https://*.codechef.com/*",
-        "https://codingninjas.com/*",
-        "https://*.codingninjas.com/*"
+        "https://www.naukri.com/code360/*",
+        "https://naukri.com/code360/*"
       ],
       "js": ["content.js"]
     }

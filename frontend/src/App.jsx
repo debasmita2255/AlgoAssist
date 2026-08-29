@@ -12,7 +12,6 @@ function App() {
 
   const [analysisType, setAnalysisType] = useState("debug_code");
 
-  // Add this right below your state declarations
   useEffect(() => {
     chrome.storage.local.get(
       ["savedHint", "savedStatus", "savedType"],
@@ -45,7 +44,7 @@ function App() {
         !activeTab.url.includes("geeksforgeeks") &&
         !activeTab.url.includes("codeforces") &&
         !activeTab.url.includes("codechef") &&
-        !activeTab.url.includes("codingninjas")
+        !activeTab.url.includes("naukri.com/code360")
       ) {
         setStatus("Error: Please navigate to a supported platform.");
         return;
@@ -70,14 +69,20 @@ function App() {
                 let code = "Code not found.";
                 try {
                   const cmElement = document.querySelector(".CodeMirror");
-                  if (cmElement && cmElement.CodeMirror)
+                  if (cmElement && cmElement.CodeMirror) {
                     code = cmElement.CodeMirror.getValue();
-                  else {
-                    const monacoLines = document.querySelectorAll(".view-line");
-                    if (monacoLines.length > 0) {
-                      code = Array.from(monacoLines)
-                        .map((line) => line.textContent.replace(/\u00a0/g, " "))
-                        .join("\n");
+                  } else if (window.monaco && window.monaco.editor) {
+                    const models = window.monaco.editor.getModels();
+                    if (models.length > 0) code = models.map((m) => m.getValue()).join("\n");
+                  } else {
+                    const aceElement = document.querySelector(".ace_editor");
+                    if (aceElement && aceElement.env && aceElement.env.editor) {
+                      code = aceElement.env.editor.getValue();
+                    } else if (window.ace) {
+                      const editors = document.querySelectorAll(".ace_editor");
+                      if (editors.length > 0) {
+                        code = window.ace.edit(editors[0].id).getValue();
+                      }
                     }
                   }
                 } catch (e) {
@@ -124,11 +129,9 @@ function App() {
 
                 const data = await res.json();
 
-                // Update React State
                 setMentorResponse(data.hint);
                 setStatus("Analysis Complete!");
 
-                // NEW: Save it to Chrome's long-term memory
                 chrome.storage.local.set({
                   savedHint: data.hint,
                   savedStatus: "Analysis Complete!",
@@ -196,7 +199,7 @@ function App() {
           borderRadius: "4px",
         }}
       >
-        Ask Mentor
+        Ask
       </button>
 
       <div
@@ -235,7 +238,7 @@ function App() {
         <div
           style={{
             marginTop: "15px",
-            flex: "1 1 auto", // grow to fill remaining panel height
+            flex: "1 1 auto",
             overflowY: "auto",
             backgroundColor: "#e8f4f8",
             padding: "12px",
