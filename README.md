@@ -2,7 +2,9 @@
 
 An AI-powered browser extension that provides real-time algorithmic hints, debugging, and complexity analysis for coding platforms.
 
-Unlike standard AI tools that simply give away the answer or break your workflow while switching tabs, AlgoAssist integrates directly into the browser as a persistent side panel to read your active code and provide targeted hints, complexity analysis, and debugging tips. 
+Unlike standard AI tools that simply give away the answer or break your workflow while switching tabs, AlgoAssist integrates directly into the browser as a persistent side panel to read your active code and provide targeted hints, complexity analysis, and debugging tips.
+
+![AlgoAssist Demo](./assets/demo.png)
 
 ## Features
 * **Context-Aware DOM Extraction:** Automatically extracts the problem description and your current code directly from the webpage by tapping into CodeMirror, Monaco, or Ace editors.
