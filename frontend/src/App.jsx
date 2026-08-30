@@ -115,7 +115,7 @@ function App() {
               setStatus("Thinking...");
 
               try {
-                const res = await fetch("http://localhost:3000/api/analyze", {
+                const res = await fetch("https://algoassist-rij8.onrender.com/api/analyze", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
@@ -182,8 +182,8 @@ function App() {
           Hint: How to approach this problem?
         </option>
         <option value="debug_code">Debug: Where is my code going wrong?</option>
-        <option value="optimize">Optimize: How can I improve this?</option>
-        <option value="complexity">Complexity: Time & Space Big-O</option>
+        <option value="optimize">Optimize: How can I improve my solution?</option>
+        <option value="complexity">Complexity: Analyse the time and space complexity of my code. </option>
       </select>
 
       <button
