@@ -73,7 +73,8 @@ function App() {
                     code = cmElement.CodeMirror.getValue();
                   } else if (window.monaco && window.monaco.editor) {
                     const models = window.monaco.editor.getModels();
-                    if (models.length > 0) code = models.map((m) => m.getValue()).join("\n");
+                    if (models.length > 0)
+                      code = models.map((m) => m.getValue()).join("\n");
                   } else {
                     const aceElement = document.querySelector(".ace_editor");
                     if (aceElement && aceElement.env && aceElement.env.editor) {
@@ -115,15 +116,18 @@ function App() {
               setStatus("Thinking...");
 
               try {
-                const res = await fetch("https://algoassist-rij8.onrender.com/api/analyze", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    code: finalCodeToAnalyze,
-                    problemDescription: response.problem,
-                    analysisType: analysisType,
-                  }),
-                });
+                const res = await fetch(
+                  "https://algoassist-rij8.onrender.com/api/analyze",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      code: finalCodeToAnalyze,
+                      problemDescription: response.problem,
+                      analysisType: analysisType,
+                    }),
+                  },
+                );
 
                 if (!res.ok) throw new Error("Backend responded with an error");
 
@@ -182,8 +186,12 @@ function App() {
           Hint: How to approach this problem?
         </option>
         <option value="debug_code">Debug: Where is my code going wrong?</option>
-        <option value="optimize">Optimize: How can I improve my solution?</option>
-        <option value="complexity">Complexity: Analyse the time and space complexity of my code. </option>
+        <option value="optimize">
+          Optimize: How can I improve my solution?
+        </option>
+        <option value="complexity">
+          Complexity: Analyse the time and space complexity of my code.{" "}
+        </option>
       </select>
 
       <button
@@ -249,7 +257,7 @@ function App() {
           }}
         >
           <h4 style={{ margin: "0 0 8px 0", color: "#31708f" }}>
-            Mentor Response:
+            Your response is ready!:
           </h4>
           <div style={{ fontSize: "14px", lineHeight: "1.5" }}>
             <ReactMarkdown
